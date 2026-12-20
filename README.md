@@ -79,7 +79,7 @@ docker compose up -d --build
 docker compose logs -f himalaya-remote-pocketid-mcp
 ```
 
-The first build compiles Himalaya from source. It takes several minutes.
+The build downloads the latest Himalaya release binary. It does not compile anything.
 
 ### 5. Sign in to each OAuth mailbox (one time)
 
@@ -123,7 +123,7 @@ Claude opens a PocketID login, then a consent page from the gateway. Approve bot
 | Token status | `docker compose exec himalaya-remote-pocketid-mcp ortie token inspect -a gmail` |
 | Force a refresh | `docker compose exec himalaya-remote-pocketid-mcp ortie token refresh -a gmail` |
 | Sign in again | `docker compose exec himalaya-remote-pocketid-mcp himalaya-login gmail` |
-| Upgrade Himalaya | change `HIMALAYA_REV` in the Dockerfile, then `docker compose up -d --build` |
+| Upgrade Himalaya | `docker compose up -d --build` (each build fetches the latest release) |
 | Health | `curl http://127.0.0.1:8765/health` |
 
 Back up the `himalaya-data` volume with Restic. It holds the OAuth refresh tokens

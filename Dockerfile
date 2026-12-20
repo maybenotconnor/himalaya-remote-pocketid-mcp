@@ -3,21 +3,18 @@
 # One container: Himalaya (mail), ortie (OAuth tokens) and a FastMCP gateway
 # that serves every Himalaya account over streamable HTTP behind PocketID OAuth.
 
-# `himalaya mcp` is on master but not in a tagged release yet (v2.2.1 lacks it),
-# so build a pinned commit from source. Bump the rev to upgrade.
-ARG HIMALAYA_REV=8196891f891cf9aa0fb83cd859e1c4c86fa5abdb
 ARG ORTIE_VERSION=2.3.0
 ARG ORTIE_SHA256=1b421f28cb2bc7e6acfe964df548d568ddbab359bc791c43e5c4f7b091910f10
 ARG FASTMCP_VERSION=4.1.6
 
 # ---------------------------------------------------------------------------
-FROM rust:1-alpine AS himalaya
-ARG HIMALAYA_REV
-RUN apk add --no-cache build-base git perl
-RUN cargo install --locked \
-      --git https://github.com/pimalaya/himalaya.git --rev "${HIMALAYA_REV}" \
-      --root /out himalaya \
- && /out/bin/himalaya --version
+# Himalaya: the latest release, as Pimalaya's prebuilt static binary.
+# ADD fetches the file on every build and keeps the cached layer only while the
+# file is unchanged, so each `docker compose build` picks up a new release.
+FROM alpine:3 AS himalaya
+ADD https://github.com/pimalaya/himalaya/releases/latest/download/himalaya.x86_64-linux.tgz /tmp/himalaya.tgz
+RUN tar -xzf /tmp/himalaya.tgz -C /usr/local/bin himalaya \
+ && /usr/local/bin/himalaya --version
 
 # ---------------------------------------------------------------------------
 FROM alpine:3 AS ortie
@@ -39,7 +36,7 @@ RUN pip install --no-cache-dir "fastmcp==${FASTMCP_VERSION}" \
  && mkdir -p /data/ortie /data/oauth /config \
  && chown -R himalaya:himalaya /data
 
-COPY --from=himalaya /out/bin/himalaya /usr/local/bin/himalaya
+COPY --from=himalaya /usr/local/bin/himalaya /usr/local/bin/himalaya
 COPY --from=ortie /usr/local/bin/ortie /usr/local/bin/ortie
 COPY server.py /app/server.py
 COPY himalaya-login /usr/local/bin/himalaya-login
